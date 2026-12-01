@@ -232,7 +232,7 @@ export const GUIDES = [
 <div class="tbl-wrap"><table>
   <thead><tr><th>Shortcut</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><code>Ctrl+Shift+L</code></td><td>Start or stop listening</td></tr>
+    <tr><td><code>Ctrl+Shift+L</code></td><td>Start or stop listening (manual record or auto answer)</td></tr>
     <tr><td><code>Ctrl+Shift+Space</code></td><td>Screenshot the screen and solve the task</td></tr>
     <tr><td><code>Ctrl+Shift+H</code></td><td>Hide or show the window</td></tr>
     <tr><td><code>Ctrl+Shift+C</code></td><td>Clear the chat</td></tr>
@@ -240,7 +240,8 @@ export const GUIDES = [
     <tr><td><code>Ctrl+Alt+Arrow keys</code></td><td>Move the window around the screen</td></tr>
   </tbody>
 </table></div>
-<p>Play a recorded interview question, or ask a friend to read one, and watch the answer appear when the speaker stops talking.</p>
+<p>In the <strong>Audio</strong> tab pick the <strong>Answer mode</strong>. <em>Manual</em>: press <code>Ctrl+Shift+L</code> to record a question and press it again to get the answer. <em>Auto answer</em>: press <code>Ctrl+Shift+L</code> once and the app answers every time the interviewer stops talking, with no more clicks.</p>
+<p>Play a recorded interview question, or ask a friend to read one, and watch the answer appear.</p>
 
 <h2>Which AI model to choose</h2>
 <div class="tbl-wrap"><table>

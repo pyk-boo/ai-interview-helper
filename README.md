@@ -45,7 +45,7 @@ Detailed comparisons: [Free Cluely alternative](https://pyk-boo.github.io/ai-int
 
 | | |
 |---|---|
-| 🎙 **Voice → answer** | Real-time speech-to-text (Whisper via Groq / OpenAI, or Gemini). Answers automatically when the interviewer stops talking |
+| 🎙 **Voice → answer** | Real-time speech-to-text (Whisper via Groq / OpenAI, or Gemini). Two modes: **Manual** (press to record a question, press again to get the answer) or **Auto answer** (turn it on once and it answers every time the interviewer stops talking) |
 | 🖼 **Screenshot → solution** | One hotkey sends your screen to a vision model: coding problems, SQL, diagrams, multiple-choice tests |
 | 🗣 **Speaker separation** | Tells the interviewer (system audio) apart from your mic and only answers the interviewer |
 | 🔀 **7 AI providers** | Groq, Anthropic Claude, Google Gemini, OpenAI GPT, DeepSeek, Z.ai GLM, local Ollama, with automatic fallback when one hits a rate limit |
@@ -85,7 +85,7 @@ On Windows you can simply double-click **`start.bat`**. It installs everything o
 | Shortcut | Action |
 |---|---|
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> | Screenshot + analyze |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Start / stop listening |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Manual mode: start / stop recording a question. Auto answer mode: turn auto answer on / off |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Hide / show the window |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | Clear chat |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> | Jump to the chat box and start typing |

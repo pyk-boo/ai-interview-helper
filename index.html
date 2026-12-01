@@ -155,6 +155,11 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 /* AUDIO PANE */
 .audio-row{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r)}
 .audio-row select{flex:1;font-size:11px;padding:4px 8px}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:3px}
+.mode-btn{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--muted2);font-family:var(--mono);font-size:11px;font-weight:600;padding:7px 6px;cursor:pointer;transition:all .15s;-webkit-app-region:no-drag}
+.mode-btn:hover{color:var(--text)}
+.mode-btn.active{background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.45);color:var(--accent)}
+.mode-hint{font-size:10px;color:var(--muted2);line-height:1.45}
 #listenStatus{font-size:11px;color:var(--muted2);font-family:var(--mono);padding:6px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);text-align:center}
 /* Volume meter */
 .vol-meter{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;border:1px solid var(--border)}
@@ -347,7 +352,15 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
     <div id="meSpeakingInd" style="font-size:10px;color:var(--muted);font-family:var(--mono);min-height:12px"></div>
   </div>
 
-  <!-- Manual record (always works, no silence detection needed) -->
+  <!-- Answer mode: Manual (tap to start, tap to stop) or Auto answer (answers on every pause) -->
+  <div class="section-label">Answer mode</div>
+  <div class="mode-switch" id="answerModeSwitch">
+    <button class="mode-btn" data-mode="manual">🎤 Manual</button>
+    <button class="mode-btn" data-mode="auto">⚡ Auto answer</button>
+  </div>
+  <div class="mode-hint" id="answerModeHint"></div>
+
+  <!-- Record button: manual record or auto answer on/off, depending on the mode -->
   <button class="btn-record" id="btnManualRecord">
     <span class="record-icon">🎤</span>
     <span id="recordLabel">Tap to Record</span>
@@ -422,6 +435,7 @@ let config = {
   myMicDeviceId:'',
   settingsOpen: true,
   silenceThresh: 1800,
+  answerMode: 'manual',   // 'manual' = tap to start / tap to stop, 'auto' = answer on every pause
   whisperLang: '',
   ollamaEnabled: false,
   ollamaModel: 'llama3.1:8b',
@@ -458,6 +472,7 @@ let analyserNode     = null;
 let silenceInterval  = null;   // setInterval id for silence detection (robust while window hidden)
 let autoMaxTimer     = null;   // hard cap so an auto chunk always flushes
 let isRecordingChunk = false;
+let audioQueue       = Promise.resolve();   // auto mode: process chunks one by one, in order
 let listenStarting   = false;  // guard against double Ctrl+Shift+L before isListening is set
 
 // Diarization: a separate monitor on MY mic (voice-activity only) so the app knows
@@ -697,7 +712,9 @@ btnSave.addEventListener('click', () => {
   settingsPanelEl.classList.add('collapsed');
   btnToggleSet.classList.remove('active');
   updateProviderIndicator();
-  addSysMsg('✓ Session started · Screenshot: Ctrl+Shift+Space · Record question: Ctrl+Shift+L (start / stop)');
+  addSysMsg(config.answerMode === 'auto'
+    ? '✓ Session started · Screenshot: Ctrl+Shift+Space · Auto answer: Ctrl+Shift+L (on / off)'
+    : '✓ Session started · Screenshot: Ctrl+Shift+Space · Record question: Ctrl+Shift+L (start / stop)');
   setStatus('READY', '');
   applyWindowMode('compact');  // shrink to the small semi-transparent session square
 });
@@ -751,7 +768,47 @@ document.getElementById('diarizeEnabled')?.addEventListener('change', (e) => {
   applyDiarizeUI();
   // If we're mid-session, restart listening so the new source layout takes effect.
   if (isListening) { stopListening(); startListening(); }
+  applyAnswerModeUI();
 });
+
+// ══════════════════════════════════════════════
+//  ANSWER MODE — Manual vs Auto answer
+// ══════════════════════════════════════════════
+function setAnswerMode(mode) {
+  if (mode !== 'auto') mode = 'manual';
+  if (config.answerMode === mode) return;
+  // Stop whatever is running in the old mode so the mic is never captured twice.
+  if (manualRecording) stopManualRecording();
+  if (isListening) stopListening();
+  config.answerMode = mode;
+  saveConfig();
+  applyAnswerModeUI();
+}
+
+function applyAnswerModeUI() {
+  const mode = config.answerMode === 'auto' ? 'auto' : 'manual';
+  document.querySelectorAll('#answerModeSwitch .mode-btn')
+    .forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const hint = document.getElementById('answerModeHint');
+  if (hint) {
+    hint.textContent = mode === 'auto'
+      ? 'Press Ctrl+Shift+L once. The app keeps listening and answers every time the speaker pauses. Press again to stop.' +
+        (config.diarize ? '' : ' Tip: turn on "Distinguish interviewer\'s voice" below, so it does not answer your own words.')
+      : 'Press Ctrl+Shift+L to start recording a question, press again to stop and get the answer.';
+  }
+  updateListenStatus(isListening);
+}
+document.querySelectorAll('#answerModeSwitch .mode-btn')
+  .forEach(b => b.addEventListener('click', () => setAnswerMode(b.dataset.mode)));
+
+// One entry point for Ctrl+Shift+L and the record button, whatever the mode.
+async function toggleRecord() {
+  if (manualRecording) return stopManualRecording();
+  if (isListening)     return stopListening();
+  if (manualStarting || listenStarting) return;   // still opening the mic
+  if (config.answerMode === 'auto') await startListening();
+  else await startManualRecording();
+}
 
 // ══════════════════════════════════════════════
 //  SYSTEM PROMPT
@@ -1270,10 +1327,9 @@ function startRecordingChunk() {
       return;
     }
 
-    await processAudioChunk(blob);
-
-    // Restart recording for next question
+    // Keep listening right away, so a follow-up isn't missed while this one is answered.
     if (isListening) startRecordingChunk();
+    audioQueue = audioQueue.then(() => processAudioChunk(blob)).catch(() => {});
   };
 
   mediaRecorder.start(100); // collect data every 100ms
@@ -1284,7 +1340,7 @@ function startRecordingChunk() {
     if (isListening && mediaRecorder && mediaRecorder.state === 'recording') {
       try { mediaRecorder.stop(); } catch(e) {}  // onstop transcribes + restarts
     }
-  }, 25000);
+  }, 40000);
 
   // Start silence detection loop
   detectSilence();
@@ -1364,6 +1420,9 @@ async function processAudioChunk(blob) {
   if (activeTab !== 'chat') switchTab('chat');
   const speaker = config.diarize ? 'INTERVIEWER' : 'HEARD';
   addTranscribedMessage(transcript, speaker);
+
+  // A typed follow-up may still be answering: wait for it instead of dropping the question.
+  while (isThinking) await new Promise(r => setTimeout(r, 150));
 
   await runAIExchange({
     content: buildVoiceUserContent(transcript, speaker),
@@ -1572,13 +1631,21 @@ function updateRecordUI(rec) {
   const tmr = document.getElementById('recordTimer');
   if (!btn) return;
   if (rec) showRecBar(); else removeRecBar();
+  const icon = btn.querySelector('.record-icon');
   if (rec) {
     btn.classList.add('recording');
-    if (lbl) lbl.textContent = '⏹ Stop & Process';
+    if (icon) icon.textContent = '🎤';
+    if (lbl) lbl.textContent = 'Stop & Answer';
     if (tmr) tmr.textContent = '🔴 ' + formatDuration(Date.now() - manualStartTime);
+  } else if (config.answerMode === 'auto') {
+    btn.classList.toggle('recording', isListening);
+    if (icon) icon.textContent = '⚡';
+    if (lbl) lbl.textContent = isListening ? 'Stop Auto Answer' : 'Start Auto Answer';
+    if (tmr) tmr.textContent = '';
   } else {
     btn.classList.remove('recording');
-    if (lbl) lbl.textContent = '🎤 Tap to Record';
+    if (icon) icon.textContent = '🎤';
+    if (lbl) lbl.textContent = 'Tap to Record';
     if (tmr) tmr.textContent = '';
   }
 }
@@ -1669,7 +1736,7 @@ async function sendFollowUp(text) {
 if (window.electron) {
   window.electron.onStartCapture(()      => setStatus('CAPTURING', 'capturing'));
   window.electron.onScreenshotReady(b64  => handleScreenshot(b64));
-  window.electron.onToggleListen(()      => toggleManualRecord());  // same as the red Record button
+  window.electron.onToggleListen(()      => toggleRecord());  // same as the red Record button
   window.electron.onError(msg           => { addError(msg); setStatus('ERROR', 'error'); });
   window.electron.onClear(()            => clearChat());
   if (typeof window.electron.onFocusInput === 'function') {
@@ -1737,7 +1804,7 @@ let listenBarEl = null;
 function showListenBar() {
   if (listenBarEl) return;
   listenBarEl = document.createElement('div'); listenBarEl.className = 'listen-bar'; listenBarEl.id = 'listenBar';
-  listenBarEl.innerHTML = `<div class="listen-wave"><span></span><span></span><span></span><span></span><span></span></div>Listening with Whisper... (Ctrl+Shift+L to stop)`;
+  listenBarEl.innerHTML = `<div class="listen-wave"><span></span><span></span><span></span><span></span><span></span></div>Auto answer is on: answers when the speaker pauses (Ctrl+Shift+L to stop)`;
   chatMessagesEl.prepend(listenBarEl);
 }
 function removeListenBar() { document.getElementById('listenBar')?.remove(); listenBarEl = null; }
@@ -1756,7 +1823,16 @@ function showRecBar() {
 function removeRecBar() { recBarEl?.remove(); recBarEl = null; }
 function updateListenStatus(active) {
   const el = document.getElementById('listenStatus');
-  if (el) el.textContent = active ? '🔴 Recording — speaks → pauses → Whisper transcribes → AI answers' : 'Press Ctrl+Shift+L to start listening';
+  if (el) {
+    if (config.answerMode === 'auto') {
+      el.textContent = active
+        ? '🟢 Auto answer is on · speaker pauses → AI answers · Ctrl+Shift+L to stop'
+        : '⚡ Tap above or Ctrl+Shift+L to turn on auto answer';
+    } else {
+      el.textContent = '🎯 Tap above or Ctrl+Shift+L — start / stop';
+    }
+  }
+  if (!manualRecording) updateRecordUI(false);
 }
 function addTranscriptLog(t) {
   const log = document.getElementById('transcriptLog');
@@ -1796,7 +1872,8 @@ userInput.addEventListener('input', () => { userInput.style.height = 'auto'; use
 btnClear.addEventListener('click', () => clearChat());
 
 // Manual record + Ollama test wiring
-document.getElementById('btnManualRecord')?.addEventListener('click', toggleManualRecord);
+document.getElementById('btnManualRecord')?.addEventListener('click', toggleRecord);
+applyAnswerModeUI();   // after all state vars exist (manualRecording is declared further up)
 document.getElementById('btnTestOllama')?.addEventListener('click', testOllama);
 // ESC stops manual recording
 document.addEventListener('keydown', (e) => {
