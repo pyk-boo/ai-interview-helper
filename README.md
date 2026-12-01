@@ -117,6 +117,8 @@ To let the app hear the other side of the call, add a system-audio source:
 
 In the **Audio** tab, enable *"Distinguish interviewer's voice from mine"* and set system audio → *Interviewer*, microphone → *My mic*. The silence threshold (1.2 / 1.8 / 2.5 s) controls how fast the answer starts.
 
+**Testing Auto answer?** If it cuts a question in the middle (the interviewer pauses to think and the app answers too early), set the silence threshold to **2.5 s**. If answers feel slow and questions are short, try **1.2 s**.
+
 ## ❓ FAQ
 
 <details>

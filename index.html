@@ -793,6 +793,7 @@ function applyAnswerModeUI() {
   if (hint) {
     hint.textContent = mode === 'auto'
       ? 'Press Ctrl+Shift+L once. The app keeps listening and answers every time the speaker pauses. Press again to stop.' +
+        ' If it cuts a question in the middle, set Silence threshold below to 2.5s.' +
         (config.diarize ? '' : ' Tip: turn on "Distinguish interviewer\'s voice" below, so it does not answer your own words.')
       : 'Press Ctrl+Shift+L to start recording a question, press again to stop and get the answer.';
   }

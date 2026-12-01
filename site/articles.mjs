@@ -241,6 +241,7 @@ export const GUIDES = [
   </tbody>
 </table></div>
 <p>In the <strong>Audio</strong> tab pick the <strong>Answer mode</strong>. <em>Manual</em>: press <code>Ctrl+Shift+L</code> to record a question and press it again to get the answer. <em>Auto answer</em>: press <code>Ctrl+Shift+L</code> once and the app answers every time the interviewer stops talking, with no more clicks.</p>
+<p>If Auto answer cuts a question in the middle, set <strong>Silence threshold</strong> in the Audio tab to <strong>2.5 s</strong>. If answers feel slow, try <strong>1.2 s</strong>.</p>
 <p>Play a recorded interview question, or ask a friend to read one, and watch the answer appear.</p>
 
 <h2>Which AI model to choose</h2>
