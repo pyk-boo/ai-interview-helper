@@ -205,6 +205,10 @@ app.whenReady().then(async () => {
   // Ctrl+Shift+Enter — jump straight into the chat box and start typing
   reg("CommandOrControl+Shift+Enter", () => focusChatInput());
 
+  // Ctrl+Shift+Up/Down — scroll the chat from any app (the window doesn't need focus)
+  reg("CommandOrControl+Shift+Up",   () => send("scroll-chat", -1));
+  reg("CommandOrControl+Shift+Down", () => send("scroll-chat", 1));
+
   // Ctrl+Alt+Arrows — move the window around the screen
   reg("CommandOrControl+Alt+Left",  () => moveWindow(-MOVE_STEP, 0));
   reg("CommandOrControl+Alt+Right", () => moveWindow(MOVE_STEP, 0));

@@ -237,6 +237,7 @@ export const GUIDES = [
     <tr><td><code>Ctrl+Shift+H</code></td><td>Hide or show the window</td></tr>
     <tr><td><code>Ctrl+Shift+C</code></td><td>Clear the chat</td></tr>
     <tr><td><code>Ctrl+Shift+Enter</code></td><td>Jump to the chat box and type a question</td></tr>
+    <tr><td><code>Ctrl+Shift+Up / Down</code></td><td>Scroll the chat up or down</td></tr>
     <tr><td><code>Ctrl+Alt+Arrow keys</code></td><td>Move the window around the screen</td></tr>
   </tbody>
 </table></div>

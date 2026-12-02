@@ -293,6 +293,7 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
       <div class="hk"><span>Hide/Show</span><kbd>Ctrl+Shift+H</kbd></div>
       <div class="hk"><span>Clear chat</span><kbd>Ctrl+Shift+C</kbd></div>
       <div class="hk" style="grid-column:1/-1"><span>Type in chat</span><kbd>Ctrl+Shift+Enter</kbd></div>
+      <div class="hk" style="grid-column:1/-1"><span>Scroll chat</span><kbd>Ctrl+Shift+Up / Down</kbd></div>
       <div class="hk" style="grid-column:1/-1"><span>Move window</span><kbd>Ctrl+Alt+Arrow keys</kbd></div>
       <div class="hk" style="grid-column:1/-1;border-color:rgba(255,95,109,0.35);background:rgba(255,95,109,0.06)"><span style="color:var(--red)">Full shutdown</span><kbd style="color:var(--red);border-color:rgba(255,95,109,0.5)">Ctrl+Shift+Q</kbd></div>
     </div>
@@ -1743,7 +1744,32 @@ if (window.electron) {
   if (typeof window.electron.onFocusInput === 'function') {
     window.electron.onFocusInput(()     => focusChatInput());
   }
+  if (typeof window.electron.onScrollChat === 'function') {
+    window.electron.onScrollChat(dir    => scrollChat(dir));
+  }
 }
+
+// Scroll the chat up (-1) or down (1) by about a third of what's visible.
+function scrollChat(dir) {
+  if (activeTab !== 'chat') switchTab('chat');
+  const step = Math.max(60, Math.round(chatMessagesEl.clientHeight * 0.35));
+  // Instant, not smooth: a smooth scroll animation may not run while another app has focus.
+  chatMessagesEl.scrollBy({ top: dir * step, behavior: 'auto' });
+}
+
+// Plain Up / Down arrows scroll the chat while the window has focus, unless you are
+// typing: in the message box they only scroll when it's empty, other fields are left alone.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+  if (activeTab !== 'chat') return;
+  const el = document.activeElement;
+  const typing = el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' ||
+    (el.tagName === 'TEXTAREA' && !(el === userInput && userInput.value === '')));
+  if (typing) return;
+  e.preventDefault();
+  scrollChat(e.key === 'ArrowUp' ? -1 : 1);
+});
 
 // Ctrl+Shift+Enter: open the chat tab and put the cursor in the message box.
 function focusChatInput() {
